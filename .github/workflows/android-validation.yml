@@ -25,3 +25,8 @@ jobs:
         run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
       - name: Android lint
         run: gradle :app:lintDebug --no-daemon
+      - name: Report lint errors
+        if: always()
+        run: |
+          report=app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          if [ -f "$report" ]; then grep -n -B 1 -A 4 ' Error:' "$report" || true; fi

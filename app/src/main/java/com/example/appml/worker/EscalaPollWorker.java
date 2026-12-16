@@ -73,6 +73,9 @@ public class EscalaPollWorker extends Worker {
                 .setContentTitle("alterada".equals(type) ? "Escala alterada" : "Nova escala")
                 .setContentText(date.isEmpty() ? "Toque para ver a escala" : "Escala · " + date)
                 .setContentIntent(pending).setAutoCancel(true);
-        NotificationManagerCompat.from(c).notify(id, n.build());
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(c,
+                android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
+        try { NotificationManagerCompat.from(c).notify(id, n.build()); }
+        catch (SecurityException ignored) { /* Permission may be revoked after the check. */ }
     }
 }
