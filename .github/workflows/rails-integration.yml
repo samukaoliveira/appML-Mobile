@@ -26,31 +26,20 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/appml_mobile_test
       SECRET_KEY_BASE: test-only-secret-key-base-for-ci-do-not-use-in-production-1234567890
       APPML_MOBILE_JWT_SECRET: test-only-jwt-secret-for-ci-12345678901234567890
-      BUNDLE_WITHOUT: development
     steps:
       - uses: actions/checkout@v4
-      - name: Checkout pinned Rails baseline
-        uses: actions/checkout@v4
-        with:
-          repository: samukaoliveira/appML
-          ref: 5154a8611738fd3b8c420bffe974dd0071fe3f7e
-          path: rails-app
-          token: ${{ secrets.APPML_READ_TOKEN || github.token }}
-          persist-credentials: false
-      - name: Use a Ruby 3.1 patch release for CI
-        run: sed -i 's/^ruby "3.1.0"/ruby "3.1.7"/' rails-app/Gemfile
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.1.7'
-          working-directory: rails-app
+          working-directory: server-integration/test-host
           bundler-cache: true
-      - name: Install integration
-        run: ruby server-integration/bin/install.rb rails-app
+      - name: Install integration in synthetic host
+        run: ruby server-integration/bin/install.rb server-integration/test-host
       - name: Check Ruby syntax
-        run: find server-integration/overlay -type f \( -name '*.rb' -o -name '*.rake' \) -print0 | xargs -0 -n1 ruby -c
+        run: find server-integration/overlay server-integration/bin -type f \( -name '*.rb' -o -name '*.rake' \) -print0 | xargs -0 -n1 ruby -c
       - name: Prepare database
-        working-directory: rails-app
-        run: bundle exec rails db:prepare
+        working-directory: server-integration/test-host
+        run: bundle exec ruby bin/rails db:prepare
       - name: Run integration tests
-        working-directory: rails-app
-        run: bundle exec rails test test/appml_mobile_api_test.rb
+        working-directory: server-integration/test-host
+        run: bundle exec ruby bin/rails test test/appml_mobile_api_test.rb

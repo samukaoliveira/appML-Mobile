@@ -47,4 +47,4 @@ Os links de áudio são assinados, expiram em 15 minutos e podem ser renovados c
 
 O segredo de autenticação legado e os arquivos de chaves encontrados no repositório Rails exigem inventário e rotação pela equipe de infraestrutura. Revogue credenciais antigas, substitua certificados quando aplicável e revise histórico e logs. A integração usa um segredo próprio e não executa a rotação dos serviços existentes. Proteja o endpoint de login com limitação de tentativas no proxy ou na infraestrutura.
 
-O workflow de integração usa PostgreSQL e o commit Rails indicado. Para repositório privado, configure o segredo de Actions `APPML_READ_TOKEN` com acesso de leitura ao appML. A CI usa Ruby 3.1.7 em uma cópia temporária do Gemfile, preservando os arquivos do projeto Rails original.
+O workflow de integração usa PostgreSQL e um host Rails sintético em `test-host`, com os contratos necessários para testar a instalação. Ele não acessa o repositório privado do servidor. Para validar diferenças do aplicativo real, execute os testes instalados no próprio appML em homologação.
