@@ -54,7 +54,7 @@ module AppmlMobile
     end
 
     def charge_json(m)
-      month = ::Mensalidade.meses[m.mes] || m.read_attribute_before_type_cast(:mes).to_i
+      month = m.read_attribute_before_type_cast(:mes).to_i
       { id: m.id, membro_id: m.membro_id, mes: month, ano: m.ano, valor: m.valor&.to_s("F"),
         status: m.status, ministerio_nome: m.membro&.ministerio&.nome,
         pix_payload: m.status == "pendente" ? Pix.generate(m) : nil }
