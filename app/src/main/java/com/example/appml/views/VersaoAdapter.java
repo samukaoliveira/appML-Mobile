@@ -4,58 +4,41 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.example.appml.R;
-import com.example.appml.models.musica.Musica;
 import com.example.appml.models.musica.Versao;
-
+import com.example.appml.services.MediaLinks;
 import java.util.ArrayList;
 import java.util.List;
 
-public class VersaoAdapter extends RecyclerView.Adapter<VersaoAdapter.VersaoViewHolder> {
-    private List<Versao> versoes;
-
-    public VersaoAdapter(List<Versao> versoes) {
-        if (versoes != null) {
-            this.versoes = versoes;
-        } else {
-            this.versoes = new ArrayList<>();
-        }
+public class VersaoAdapter extends RecyclerView.Adapter<VersaoAdapter.Holder> {
+    public interface Listener { void play(int row); }
+    private List<Versao> versions = new ArrayList<>();
+    private final Listener listener;
+    public VersaoAdapter(Listener listener) { this.listener = listener; }
+    public void setVersoes(List<Versao> value) {
+        versions = value == null ? new ArrayList<>() : value; notifyDataSetChanged();
     }
-
-    public void setVersoes(List<Versao> versoes) {
-        this.versoes = versoes;
-        notifyDataSetChanged();
+    public static class Holder extends RecyclerView.ViewHolder {
+        TextView name, link;
+        Holder(View v) { super(v); name = v.findViewById(R.id.tvNome); link = v.findViewById(R.id.tvMusicaLink); }
     }
-
-    public static class VersaoViewHolder extends RecyclerView.ViewHolder {
-        TextView tvNome, tvLink;
-
-        public VersaoViewHolder(View itemView) {
-            super(itemView);
-            tvNome = itemView.findViewById(R.id.tvNome);
-            tvLink = itemView.findViewById(R.id.tvMusicaLink);
-        }
+    @Override public Holder onCreateViewHolder(ViewGroup p, int t) {
+        return new Holder(LayoutInflater.from(p.getContext()).inflate(R.layout.item_versao, p, false));
     }
-
-    @Override
-    public VersaoViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_versao, parent, false);
-        return new VersaoViewHolder(view);
+    @Override public void onBindViewHolder(Holder h, int pos) {
+        Versao v = versions.get(pos);
+        if (v == null) { h.itemView.setVisibility(View.GONE); return; }
+        h.itemView.setVisibility(View.VISIBLE);
+        h.name.setText((pos + 1) + "ª " + v.getNome());
+        boolean audio = MediaLinks.audio(v.getArquivoAudio()) != null;
+        boolean youtube = com.example.appml.core.AppRules.safeWebUrl(v.getLinkYoutube(), true);
+        h.link.setText(youtube ? "Abrir YouTube" : "Sem link do YouTube");
+        h.link.setVisibility(youtube ? View.VISIBLE : View.GONE);
+        h.link.setOnClickListener(view -> MediaLinks.openYoutube(view.getContext(), v.getLinkYoutube()));
+        h.itemView.setContentDescription(audio ? "Reproduzir " + v.getNome() : v.getNome());
+        h.itemView.setOnClickListener(audio ? view -> listener.play(h.getAdapterPosition()) :
+                youtube ? view -> MediaLinks.openYoutube(view.getContext(), v.getLinkYoutube()) : null);
     }
-
-    @Override
-    public void onBindViewHolder(VersaoViewHolder holder, int position) {
-        Versao versao = versoes.get(position);
-        holder.tvNome.setText((position + 1) + "ª " + versao.getNome());
-        holder.tvLink.setText(versao.getLinkYoutube());
-    }
-
-    @Override
-    public int getItemCount() {
-        return versoes.size();
-    }
+    @Override public int getItemCount() { return versions.size(); }
 }

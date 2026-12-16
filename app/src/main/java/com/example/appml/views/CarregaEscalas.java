@@ -41,9 +41,6 @@ public class CarregaEscalas {
             public void onResponse(Call<List<EscalaSimples>> call,
                                    Response<List<EscalaSimples>> response) {
 
-                Log.d("API_DEBUG", "HTTP CODE: " + response.code());
-                Log.d("API_DEBUG", "BODY: " + response.body());
-                Log.d("API_DEBUG", "ERROR BODY: " + response.errorBody());
 
                 if (response.isSuccessful() && response.body() != null) {
                     List<EscalaSimples> escalas = response.body();

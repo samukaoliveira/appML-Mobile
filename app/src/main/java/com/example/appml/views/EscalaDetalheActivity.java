@@ -44,32 +44,21 @@ public class EscalaDetalheActivity extends BaseActivity implements MusicaAdapter
 
     private List<Musica> listaMusicas = new ArrayList<>();
 
-    private boolean playerReady = false;
+    private String source;
     private int currentIndex = -1;
     private boolean playlistCarregada = false;
 
     private final MusicService.PlayerCallback localCallback = new MusicService.PlayerCallback() {
-
-        @Override
         public void onMusicChanged(String nome, int index) {
-            runOnUiThread(() -> {
-                currentIndex = index;
-                musicaAdapter.setCurrentPlayingIndex(index);
-            });
+            if (musicService != null && source != null)
+                musicaAdapter.setCurrentPlayingIndex(musicService.currentRow(source));
         }
-
-        @Override
-        public void onPlayStateChanged(boolean isPlaying) {
-            runOnUiThread(() -> {
-                if (!isPlaying && musicService != null) {
-                    Player player = musicService.getPlayer();
-                    if (player == null || player.getMediaItemCount() == 0) {
-                        playlistCarregada = false;
-                        currentIndex = -1;
-                        musicaAdapter.setCurrentPlayingIndex(-1);
-                    }
-                }
-            });
+        public void onPlayStateChanged(boolean playing) {
+            if (!playing && musicService != null && musicService.getPlayer().getMediaItemCount() == 0)
+                musicaAdapter.setCurrentPlayingIndex(-1);
+        }
+        public void onError() {
+            Toast.makeText(EscalaDetalheActivity.this, "Não foi possível reproduzir o áudio.", Toast.LENGTH_SHORT).show();
         }
     };
 
@@ -98,6 +87,7 @@ public class EscalaDetalheActivity extends BaseActivity implements MusicaAdapter
             return;
         }
 
+        source = "escala:" + escalaId;
         carregarDetalheEscala(escalaId);
     }
 
@@ -141,45 +131,14 @@ public class EscalaDetalheActivity extends BaseActivity implements MusicaAdapter
         super.atualizarFooterGlobal();
 
         if (musicService != null) {
-            musicService.addCallback(localCallback);
+            if (source != null) musicService.addCallback(localCallback);
             restaurarEstadoPlayer();
         }
     }
 
     private void restaurarEstadoPlayer() {
-        if (musicService == null || musicService.getPlayer() == null) return;
-
-        Player player = musicService.getPlayer();
-
-        if (player.getMediaItemCount() > 0) {
-            playerReady = true;
-            playlistCarregada = true;
-
-            int index = player.getCurrentMediaItemIndex();
-            if (index >= 0 && index < listaMusicas.size()) {
-                currentIndex = index;
-                musicaAdapter.setCurrentPlayingIndex(index);
-            }
-        }
-    }
-
-    private void carregarETocarPlaylist(int startIndex) {
-        List<MediaItem> items = new ArrayList<>();
-        List<String> nomes = new ArrayList<>();
-
-        for (Musica m : listaMusicas) {
-            if (m.getArquivoAudio() != null && !m.getArquivoAudio().isEmpty()) {
-                items.add(MediaItem.fromUri(m.getArquivoAudio()));
-                nomes.add(m.getNome());
-            }
-        }
-
-        if (!items.isEmpty()) {
-            musicService.playPlaylist(items, nomes, startIndex);
-            playlistCarregada = true;
-            currentIndex = startIndex;
-            musicaAdapter.setCurrentPlayingIndex(startIndex);
-        }
+        if (musicService != null && source != null)
+            musicaAdapter.setCurrentPlayingIndex(musicService.currentRow(source));
     }
 
     private void carregarDetalheEscala(int id) {
@@ -211,9 +170,10 @@ public class EscalaDetalheActivity extends BaseActivity implements MusicaAdapter
                     tvVocalista3.setText(getVocal(vocalistas, 2));
                     tvVocalista4.setText(getVocal(vocalistas, 3));
 
-                    tvObservacoes.setText("Obs: " + (escala.getObs() != null ? escala.getObs() : "-"));
+                    tvObservacoes.setText("Outros: " + displayValor(escala.getOutros()) + "\n" + "Obs: " + (escala.getObs() != null ? escala.getObs() : "-"));
 
-                    listaMusicas = escala.getMusicas();
+                    listaMusicas = new ArrayList<>();
+                    if (escala.getMusicas() != null) for (Musica m : escala.getMusicas()) if (m != null) listaMusicas.add(m);
 
                     if (listaMusicas == null || listaMusicas.isEmpty()) {
                         tvMusicasVazia.setVisibility(View.VISIBLE);
@@ -223,34 +183,32 @@ public class EscalaDetalheActivity extends BaseActivity implements MusicaAdapter
                         rvMusicas.setVisibility(View.VISIBLE);
                         musicaAdapter.setMusicas(listaMusicas);
                     }
+                } else {
+                    showLoadError(id);
                 }
             }
 
             @Override
             public void onFailure(Call<EscalaDetalhada> call, Throwable t) {
-                Toast.makeText(EscalaDetalheActivity.this, "Erro: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                showLoadError(id);
             }
         });
     }
 
+    private void showLoadError(int id) {
+        if (isFinishing()) return;
+        new androidx.appcompat.app.AlertDialog.Builder(this).setMessage("Não foi possível carregar a escala.")
+                .setNegativeButton("Voltar", (d,w) -> finish())
+                .setPositiveButton("Tentar novamente", (d,w) -> carregarDetalheEscala(id)).show();
+    }
+
     @Override
     public void onPlayClicked(Musica musica, int position) {
-        if (musicService == null) return;
-
-        if (musica.getArquivoAudio() == null || musica.getArquivoAudio().isEmpty()) {
-            Toast.makeText(this, "Essa música não possui áudio", Toast.LENGTH_SHORT).show();
-            return;
+        if (position < 0 || musicService == null) return;
+        if (com.example.appml.services.MediaLinks.audio(musica.getArquivoAudio()) == null) {
+            com.example.appml.services.MediaLinks.openYoutube(this, musica.getLinkYoutube()); return;
         }
-
-        if (!playlistCarregada) {
-            carregarETocarPlaylist(position);
-        } else {
-            musicService.seekToDefaultPosition(position);
-            musicService.play();
-        }
-
-        playerReady = true;
-        currentIndex = position;
+        com.example.appml.services.Playlist.playScale(musicService, listaMusicas, position, source);
         musicaAdapter.setCurrentPlayingIndex(position);
     }
 

@@ -46,7 +46,7 @@ public class EscalaSimples {
     }
 
     public boolean semFuncao(){
-        if (this.funcao.contains("Não está nesta escala")){
+        if (this.funcao == null || this.funcao.contains("Não está nesta escala")){
             return true;
         }
         return false;

@@ -43,8 +43,8 @@ public class MusicaAdapter extends RecyclerView.Adapter<MusicaAdapter.MusicaView
         this.currentPlayingIndex = index;
 
         // atualiza só os itens necessários (melhor performance)
-        if (oldIndex >= 0) notifyItemChanged(oldIndex);
-        if (index >= 0) notifyItemChanged(index);
+        if (oldIndex >= 0 && oldIndex < getItemCount()) notifyItemChanged(oldIndex);
+        if (index >= 0 && index < getItemCount()) notifyItemChanged(index);
     }
 
     @NonNull
@@ -60,15 +60,15 @@ public class MusicaAdapter extends RecyclerView.Adapter<MusicaAdapter.MusicaView
         Musica musica = musicas.get(position);
 
         holder.tvNome.setText((position + 1) + "ª " + musica.getNome());
-        holder.tvVersao.setText(musica.getNomeVersao());
+        holder.tvVersao.setText((musica.getNomeVersao() == null ? "" : musica.getNomeVersao())
+                + (musica.getTom() == null ? "" : " · Tom " + musica.getTom()));
 
-        // 🔥 MOSTRAR LINK SE NÃO TIVER ÁUDIO
-        if (musica.getArquivoAudio() == null || musica.getArquivoAudio().isEmpty()) {
-            holder.tvMusicaLInk.setVisibility(View.VISIBLE);
-            holder.tvMusicaLInk.setText(musica.getLinkYoutube());
-        } else {
-            holder.tvMusicaLInk.setVisibility(View.GONE);
-        }
+        boolean audio = com.example.appml.services.MediaLinks.audio(musica.getArquivoAudio()) != null;
+        boolean video = com.example.appml.core.AppRules.safeWebUrl(musica.getLinkYoutube(), true);
+        holder.tvMusicaLInk.setVisibility(!audio && video ? View.VISIBLE : View.GONE);
+        holder.tvMusicaLInk.setText("Abrir YouTube");
+        holder.tvMusicaLInk.setOnClickListener(v -> com.example.appml.services.MediaLinks.openYoutube(v.getContext(), musica.getLinkYoutube()));
+        holder.btnPlay.setVisibility(audio ? View.VISIBLE : View.GONE);
 
         boolean isPlaying = (position == currentPlayingIndex);
 
@@ -81,7 +81,7 @@ public class MusicaAdapter extends RecyclerView.Adapter<MusicaAdapter.MusicaView
 
             startEqualizerAnimation(holder);
         } else {
-            holder.btnPlay.setVisibility(View.VISIBLE);
+            holder.btnPlay.setVisibility(audio ? View.VISIBLE : View.GONE);
             holder.layoutEq.setVisibility(View.GONE);
 
             holder.tvNome.setTextColor(0xFF000000);

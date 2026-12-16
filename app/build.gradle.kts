@@ -6,12 +6,18 @@ android {
     namespace = "com.example.appml"
     compileSdk = 35
 
+    buildFeatures {
+        buildConfig = true
+    }
     defaultConfig {
+        val apiUrl = providers.gradleProperty("appmlApiUrl").orElse("http://134.255.176.164:49153/api/").get()
+        require(apiUrl.endsWith("/")) { "appmlApiUrl deve terminar com /" }
+        buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
         applicationId = "com.example.appml"
         minSdk = 24
         targetSdk = 35
-        versionCode = 11
-        versionName = "2.0.0"
+        versionCode = providers.gradleProperty("appmlVersionCode").orElse("12").get().toInt()
+        versionName = providers.gradleProperty("appmlVersionName").orElse("2.0.1").get()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -41,6 +47,7 @@ dependencies {
     implementation(libs.constraintlayout)
 
     // UI
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.gridlayout:gridlayout:1.0.0")
     implementation("androidx.cardview:cardview:1.0.0")
 

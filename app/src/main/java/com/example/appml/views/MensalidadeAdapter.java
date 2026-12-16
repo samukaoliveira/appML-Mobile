@@ -38,10 +38,11 @@ public class MensalidadeAdapter extends RecyclerView.Adapter<MensalidadeAdapter.
         Mensalidade m = mensalidades.get(position);
 
         // Mês e ano juntos
-        holder.tvMesAno.setText(m.getMes() + " / " + m.getAno());
+        holder.tvMesAno.setText(m.getMes() + " / " + m.getAno()
+                + (m.getMinisterio() == null ? "" : " · " + m.getMinisterio()));
 
         // Valor
-        holder.tvValor.setText("Valor: R$ " + String.format("%.2f", m.getValor()));
+        holder.tvValor.setText("Valor: " + com.example.appml.core.AppRules.money(m.getValor()));
 
         // Status e cor
         holder.tvStatus.setText("Status: " + m.getStatus());
@@ -52,7 +53,7 @@ public class MensalidadeAdapter extends RecyclerView.Adapter<MensalidadeAdapter.
         }
 
         // Chave Pix (só aparece se houver)
-        if (m.getPix() != null && !m.getPix().trim().isEmpty()) {
+        if (m.canCopyPix()) {
             holder.tvChavePix.setVisibility(View.VISIBLE);
             holder.tvChavePix.setText("Pix: " + m.getPix());
 
@@ -61,7 +62,7 @@ public class MensalidadeAdapter extends RecyclerView.Adapter<MensalidadeAdapter.
                 ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
                 ClipData clip = ClipData.newPlainText("PIX", m.getPix());
                 clipboard.setPrimaryClip(clip);
-                Toast.makeText(context, "Chave PIX copiada!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, "Pix copiado!", Toast.LENGTH_SHORT).show();
             });
         } else {
             holder.tvChavePix.setVisibility(View.GONE);

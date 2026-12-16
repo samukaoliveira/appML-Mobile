@@ -44,6 +44,21 @@ public class MusicaDetalheActivity extends BaseActivity {
     private TextView tvVersoesVazio;
 
     private VersaoAdapter versaoAdapter;
+    private List<Versao> versions = new ArrayList<>();
+    private String source;
+    private final com.example.appml.services.MusicService.PlayerCallback playback = new com.example.appml.services.MusicService.PlayerCallback() {
+        public void onMusicChanged(String name, int index) {}
+        public void onPlayStateChanged(boolean playing) {}
+        public void onError() { Toast.makeText(MusicaDetalheActivity.this, "Falha ao reproduzir áudio.", Toast.LENGTH_SHORT).show(); }
+    };
+    @Override protected void atualizarFooterGlobal() {
+        super.atualizarFooterGlobal();
+        if (musicService != null) musicService.addCallback(playback);
+    }
+    @Override protected void onStop() {
+        if (musicService != null) musicService.removeCallback(playback);
+        super.onStop();
+    }
 
     ImageButton btnHome;
 
@@ -70,7 +85,10 @@ public class MusicaDetalheActivity extends BaseActivity {
         tvVersoesVazio = findViewById(R.id.tvVersoesVazio);
 
         // Configura RecyclerView
-        versaoAdapter = new VersaoAdapter(new ArrayList<>());
+        versaoAdapter = new VersaoAdapter(row -> {
+            if (musicService != null && row >= 0)
+                com.example.appml.services.Playlist.playVersions(musicService, versions, row, source);
+        });
         rvVersoes.setLayoutManager(new LinearLayoutManager(this));
         rvVersoes.setAdapter(versaoAdapter);
 
@@ -82,6 +100,7 @@ public class MusicaDetalheActivity extends BaseActivity {
             return;
         }
 
+        source = "musica:" + musicaId;
         carregarDetalheMusica(musicaId);
     }
 
@@ -95,14 +114,6 @@ public class MusicaDetalheActivity extends BaseActivity {
                 if (response.isSuccessful() && response.body() != null) {
                     MusicaDetalhada musica = response.body();
 
-                    Gson gson = new Gson();
-                    Log.d("TESTE_JSON", gson.toJson(response.body()));
-
-                    // 1.  Logue o JSON bruto que chega (via interceptor)
-                    HttpLoggingInterceptor log = new HttpLoggingInterceptor(message -> Log.d("RAW_JSON", message));
-                    log.setLevel(HttpLoggingInterceptor.Level.BODY);
-
-
                     tvNome.setText(musica.getNome());
                     tvInterprete.setText("Intérprete: " + displayValor(musica.getInterprete()));
                     tvTomOriginal.setText("Tom Original: " + displayValor(musica.getTomOriginal()));
@@ -111,8 +122,10 @@ public class MusicaDetalheActivity extends BaseActivity {
                     tvBpmOriginal.setText("BPM Original: " + displayValor(musica.getBpmOriginal()));
                     tvUltimoBpmTocado.setText("Último BPM Tocado: " + displayValor(musica.getUltimoBpmTocado()));
 
+                    tvObservacoes.setText("Observações: " + displayValor(musica.getObservacoes()));
                     // Atualiza lista de músicas no adapter
                     List<Versao> versoes = musica.getVersoes();
+                    versions = versoes == null ? new ArrayList<>() : versoes;
 
                     if (versoes == null || versoes.isEmpty()) {
                         tvVersoesVazio.setVisibility(View.VISIBLE);
@@ -121,26 +134,29 @@ public class MusicaDetalheActivity extends BaseActivity {
                         tvVersoesVazio.setVisibility(View.GONE);
                         rvVersoes.setVisibility(View.VISIBLE);
 
-                        versaoAdapter.setVersoes(versoes);  // Atualiza dados no adapter
-
-                        for (Versao versao : musica.getVersoes()) {
-                            Log.d("API_TESTE", "🎵 Título: " + versao.getNome() +
-                                    ", Versão: " + versao.getNome() +
-                                    ", Link: " + versao.getLinkYoutube());
-                        }
+                        versaoAdapter.setVersoes(versoes);
                     }
 
 
+
+
                 } else {
-                    Toast.makeText(MusicaDetalheActivity.this, "Falha ao carregar detalhes", Toast.LENGTH_SHORT).show();
+                    showLoadError(id);
                 }
             }
 
             @Override
             public void onFailure(Call<MusicaDetalhada> call, Throwable t) {
-                Toast.makeText(MusicaDetalheActivity.this, "Erro: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                showLoadError(id);
             }
         });
+    }
+
+    private void showLoadError(int id) {
+        if (isFinishing()) return;
+        new androidx.appcompat.app.AlertDialog.Builder(this).setMessage("Não foi possível carregar a música.")
+                .setNegativeButton("Voltar", (d,w) -> finish())
+                .setPositiveButton("Tentar novamente", (d,w) -> carregarDetalheMusica(id)).show();
     }
 
     private String displayValor(String valor) {

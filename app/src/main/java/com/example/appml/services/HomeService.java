@@ -18,6 +18,7 @@ public class HomeService {
 
     public static void VoltaPraHome(ImageButton btnHome, final Activity activity) {
 
+        if (btnHome == null) return;
         btnHome.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -37,11 +38,12 @@ public class HomeService {
                     .setMessage("Deseja realmente sair?")
                     .setPositiveButton("Sim", (dialog, which) -> {
 
-                        // limpa token
-                        activity.getSharedPreferences("AppPrefs", Activity.MODE_PRIVATE)
-                                .edit()
-                                .remove("auth_token")
-                                .apply();
+                        String token = SessionStore.get(activity);
+                        if (token != null) RetrofitInstance.api(activity).logout("Bearer " + token).enqueue(new retrofit2.Callback<Void>() {
+                            public void onResponse(retrofit2.Call<Void> call, retrofit2.Response<Void> response) {}
+                            public void onFailure(retrofit2.Call<Void> call, Throwable error) {}
+                        });
+                        SessionStore.clear(activity);
 
                         // vai pro login
                         Intent intent = new Intent(activity, LoginActivity.class);

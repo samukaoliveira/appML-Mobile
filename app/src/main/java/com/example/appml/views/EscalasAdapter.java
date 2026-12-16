@@ -42,18 +42,13 @@ public class EscalasAdapter extends RecyclerView.Adapter<EscalasAdapter.EscalaVi
         EscalaSimples escala = escalas.get(position);
 
         holder.nome.setText(escala.getNome());
-        holder.dataMinisterio.setText(escala.getData() + " - " +
-               escala.getHora() + " - " + escala.getMinisterio());
-
-        Context context = holder.itemView.getContext();
-
-        if (escala.semFuncao()) {
-            holder.funcao.setTextColor(ContextCompat.getColor(context, R.color.black));
-        } else {
-            holder.funcao.setTextColor(ContextCompat.getColor(context, R.color.red));
-        }
-
-        holder.funcao.setText(escala.getFuncao());
+        String label = com.example.appml.core.AppRules.periodLabel(escala.getData(), System.currentTimeMillis());
+        holder.dataMinisterio.setText(escala.getData() + " · " + (escala.getHora() == null ? "" : escala.getHora())
+                + " · " + (escala.getMinisterio() == null ? "" : escala.getMinisterio())
+                + (label.isEmpty() ? "" : "\n" + label));
+        holder.funcao.setText(escala.getFuncao() == null ? "" : escala.getFuncao());
+        holder.funcao.setTextColor(ContextCompat.getColor(holder.itemView.getContext(),
+                escala.semFuncao() ? R.color.black : R.color.red));
 
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {

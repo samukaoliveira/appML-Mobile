@@ -18,6 +18,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.media3.common.Player;
 
 import com.example.appml.services.MusicService;
+import com.example.appml.services.SessionStore;
+import com.example.appml.services.RetrofitInstance;
 
 public class BaseActivity extends AppCompatActivity {
 
@@ -39,6 +41,14 @@ public class BaseActivity extends AppCompatActivity {
 
     protected ImageButton btnRepeatFooter;
 
+    private boolean binding;
+    private final Runnable sessionExpired = () -> {
+        if (isFinishing() || this instanceof LoginActivity || SessionStore.get(this) != null) return;
+        if (musicService != null) musicService.stop();
+        Intent intent = new Intent(this, LoginActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+    };
     private SeekBar seekBarFooter;
     private final Handler seekHandler = new Handler();
 
@@ -88,7 +98,12 @@ public class BaseActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        aplicarStatusBarTransparente();
+        getWindow().setStatusBarColor(0xff17384a);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (view, insets) -> {
+            androidx.core.graphics.Insets bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
     }
 
     @Override
@@ -97,13 +112,17 @@ public class BaseActivity extends AppCompatActivity {
         setupHeaderButtons();
         setupFooterViews();
 
-        Intent intent = new Intent(this, MusicService.class);
-        startService(intent);
-        bindService(intent, connection, BIND_AUTO_CREATE);
+        SessionStore.listen(sessionExpired);
+        if (SessionStore.get(this) != null) {
+            Intent intent = new Intent(this, MusicService.class);
+            bindService(intent, connection, BIND_AUTO_CREATE);
+            binding = true;
+        }
     }
 
     @Override
     protected void onStop() {
+        SessionStore.unlisten(sessionExpired);
         super.onStop();
         seekHandler.removeCallbacks(updateSeekFooterRunnable);
 
@@ -111,9 +130,11 @@ public class BaseActivity extends AppCompatActivity {
             musicService.removeCallback(playerCallback);
         }
 
-        if (isBound) {
+        if (binding) {
             unbindService(connection);
+            binding = false;
             isBound = false;
+            musicService = null;
         }
     }
 
@@ -209,16 +230,21 @@ public class BaseActivity extends AppCompatActivity {
         }
     }
 
-    private void logout() {
+    protected void logout() {
         new AlertDialog.Builder(this)
                 .setTitle("Sair da conta")
                 .setMessage("Tem certeza que deseja sair?")
                 .setCancelable(true)
                 .setPositiveButton("Sair", (dialog, which) -> {
-                    getSharedPreferences("AppPrefs", MODE_PRIVATE)
-                            .edit()
-                            .remove("auth_token")
-                            .apply();
+                    String token = SessionStore.get(this);
+                    if (token != null) {
+                        RetrofitInstance.api(this).logout("Bearer " + token).enqueue(new retrofit2.Callback<Void>() {
+                            public void onResponse(retrofit2.Call<Void> call, retrofit2.Response<Void> response) {}
+                            public void onFailure(retrofit2.Call<Void> call, Throwable error) {}
+                        });
+                    }
+                    if (musicService != null) musicService.stop();
+                    SessionStore.clear(this);
 
                     Intent intent = new Intent(this, LoginActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

@@ -1,189 +1,124 @@
 package com.example.appml.services;
 
+import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.Handler;
-import android.os.Looper;
-import android.util.Log;
+import android.os.Build;
+import android.provider.Settings;
 import android.widget.Toast;
-
 import androidx.core.content.FileProvider;
-
-import org.json.JSONObject;
-
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.InputStream;
+import com.example.appml.core.AppRules;
+import com.google.gson.JsonObject;
+import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.Locale;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
-/**
- * Classe responsável por verificar atualizações do app e instalar automaticamente.
- * Usa um endpoint JSON no formato:
- * {
- *   "versionCode": 6,
- *   "versionName": "1.6.1",
- *   "apkUrl": "https://meusite.com/meuapp-v1.6.1.apk"
- * }
- */
-public class UpdateChecker {
-
-    private static final String TAG = "UpdateChecker";
-    private static final String VERSION_URL = RetrofitInstance.BASE_URL + "app_update";
-
-    private final Context context;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
-
-    public UpdateChecker(Context context) {
-        this.context = context;
-    }
-
+public final class UpdateChecker {
+    private final Activity activity;
+    private File verified;
+    private boolean awaitingPermission;
+    public UpdateChecker(Activity activity) { this.activity = activity; }
     public void checkForUpdate() {
-        new Thread(() -> {
-            try {
-                Log.d(TAG, "🔍 Iniciando verificação de atualização em: " + VERSION_URL);
-
-                URL url = new URL(VERSION_URL);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("GET");
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(8000);
-
-                // 🔑 Adiciona o token salvo no SharedPreferences
-                String token = getAuthToken();
-                if (token != null && !token.isEmpty()) {
-                    conn.setRequestProperty("Authorization", "Bearer " + token);
-                    Log.d(TAG, "✅ Token adicionado à requisição.");
-                } else {
-                    Log.w(TAG, "⚠️ Nenhum token encontrado! A requisição pode falhar com 401.");
-                }
-
-                int responseCode = conn.getResponseCode();
-                Log.d(TAG, "📡 Código de resposta HTTP: " + responseCode);
-
-                if (responseCode == 401) {
-                    showToast("Não autorizado. Faça login novamente.");
-                    return;
-                } else if (responseCode != 200) {
-                    showToast("Erro ao verificar atualização (" + responseCode + ")");
-                    return;
-                }
-
-                InputStream is = conn.getInputStream();
-                BufferedReader reader = new BufferedReader(new InputStreamReader(is));
-                StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) sb.append(line);
-                reader.close();
-
-                Log.d(TAG, "📦 Resposta JSON: " + sb);
-
-                JSONObject json = new JSONObject(sb.toString());
-                int serverVersionCode = json.getInt("versionCode");
-                String versionName = json.getString("versionName");
-                String apkUrl = json.getString("apkUrl");
-
-                int currentVersionCode = context.getPackageManager()
-                        .getPackageInfo(context.getPackageName(), 0).versionCode;
-
-                Log.d(TAG, "📲 Versão local: " + currentVersionCode + " | Servidor: " + serverVersionCode);
-
-                if (serverVersionCode > currentVersionCode) {
-                    Log.i(TAG, "🆕 Nova versão detectada: " + versionName);
-                    promptUserToUpdate(apkUrl, versionName);
-                } else {
-                    Log.d(TAG, "✅ Aplicativo já está atualizado.");
-                    showToast("Aplicativo já está atualizado.");
-                }
-
-            } catch (Exception e) {
-                Log.e(TAG, "💥 Erro ao verificar atualização: " + e.getMessage(), e);
-                showToast("Erro ao verificar atualização.");
+        RetrofitInstance.api(activity).getUpdate().enqueue(new Callback<JsonObject>() {
+            public void onResponse(Call<JsonObject> call, Response<JsonObject> r) {
+                if (activity.isFinishing() || !r.isSuccessful() || r.body() == null) return;
+                try {
+                    JsonObject data = r.body();
+                    int code = data.get("versionCode").getAsInt();
+                    String url = data.get("apkUrl").getAsString(), hash = data.get("sha256").getAsString();
+                    if (code <= currentCode() || !AppRules.safeWebUrl(url, false) || !hash.matches("(?i)[0-9a-f]{64}")) return;
+                    new AlertDialog.Builder(activity).setTitle("Atualização disponível")
+                            .setMessage("Versão " + data.get("versionName").getAsString())
+                            .setNegativeButton("Mais tarde", null)
+                            .setPositiveButton("Baixar", (d,w) -> new Thread(() -> download(url, hash, code)).start()).show();
+                } catch (RuntimeException ignored) {}
             }
-        }).start();
-    }
-
-    private void promptUserToUpdate(String apkUrl, String versionName) {
-        mainHandler.post(() -> {
-            new AlertDialog.Builder(context)
-                    .setTitle("Nova versão disponível")
-                    .setMessage("A versão " + versionName + " está disponível. Deseja atualizar agora?")
-                    .setCancelable(true)
-                    .setPositiveButton("Atualizar", (dialog, which) -> {
-                        showToast("Baixando atualização...");
-                        new Thread(() -> downloadAndInstall(apkUrl)).start();
-                    })
-                    .setNegativeButton("Mais tarde", null)
-                    .show();
+            public void onFailure(Call<JsonObject> call, Throwable e) {}
         });
     }
-
-    private void downloadAndInstall(String apkUrl) {
+    @SuppressWarnings("deprecation")
+    private int currentCode() {
+        try { return activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionCode; }
+        catch (PackageManager.NameNotFoundException e) { return Integer.MAX_VALUE; }
+    }
+    private void download(String url, String expectedHash, int code) {
+        File file = null;
         try {
-            Log.d(TAG, "⬇️ Iniciando download: " + apkUrl);
-
-            URL url = new URL(apkUrl);
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.connect();
-
-            File apkFile = new File(context.getExternalFilesDir(null), "update.apk");
-            InputStream is = conn.getInputStream();
-            FileOutputStream fos = new FileOutputStream(apkFile);
-            byte[] buffer = new byte[4096];
-            int len;
-            while ((len = is.read(buffer)) != -1) fos.write(buffer, 0, len);
-            fos.close();
-            is.close();
-
-            Log.d(TAG, "✅ Download concluído: " + apkFile.getAbsolutePath());
-            showToast("Download concluído. Instalando...");
-
-            installApk(apkFile);
-
+            File dir = new File(activity.getCacheDir(), "updates");
+            if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException();
+            file = File.createTempFile("appml-", ".apk", dir);
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(15000); conn.setReadTimeout(30000);
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try {
+                if (conn.getResponseCode() != 200) throw new IOException();
+                try (InputStream in = conn.getInputStream(); OutputStream out = new FileOutputStream(file)) {
+                    byte[] buf = new byte[16384]; int n; long total = 0;
+                    while ((n = in.read(buf)) != -1) {
+                        if ((total += n) > 200L * 1024 * 1024) throw new IOException();
+                        digest.update(buf, 0, n); out.write(buf, 0, n);
+                    }
+                }
+            } finally { conn.disconnect(); }
+            StringBuilder hex = new StringBuilder();
+            for (byte b : digest.digest()) hex.append(String.format(Locale.ROOT, "%02x", b & 255));
+            if (!expectedHash.equalsIgnoreCase(hex.toString()) || !sameSignerAndVersion(file, code)) throw new SecurityException();
+            File result = file;
+            activity.runOnUiThread(() -> { verified = result; installVerified(); });
         } catch (Exception e) {
-            Log.e(TAG, "💥 Erro ao baixar atualização: " + e.getMessage(), e);
-            showToast("Erro no download da atualização.");
+            if (file != null) file.delete();
+            activity.runOnUiThread(() -> Toast.makeText(activity, "Atualização inválida ou download indisponível.", Toast.LENGTH_LONG).show());
         }
     }
-
-    private void installApk(File apkFile) {
-        try {
-            Uri apkUri = FileProvider.getUriForFile(
-                    context,
-                    context.getPackageName() + ".provider",
-                    apkFile
-            );
-
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            context.startActivity(intent);
-
-            Log.i(TAG, "🚀 Instalador iniciado com sucesso: " + apkUri);
-
-        } catch (Exception e) {
-            Log.e(TAG, "❌ Erro ao instalar APK: " + e.getMessage(), e);
-            showToast("Erro ao iniciar instalação.");
+    @SuppressWarnings("deprecation")
+    private boolean sameSignerAndVersion(File apk, int expected) throws Exception {
+        PackageManager pm = activity.getPackageManager();
+        int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+        PackageInfo installed = pm.getPackageInfo(activity.getPackageName(), flags);
+        PackageInfo archive = pm.getPackageArchiveInfo(apk.getAbsolutePath(), flags);
+        if (archive == null || !activity.getPackageName().equals(archive.packageName) ||
+                archive.versionCode != expected || archive.versionCode <= installed.versionCode) return false;
+        if (Build.VERSION.SDK_INT >= 28) {
+            if (installed.signingInfo == null || archive.signingInfo == null) return false;
+            return sameSignatures(installed.signingInfo.getApkContentsSigners(), archive.signingInfo.getApkContentsSigners());
+        }
+        return sameSignatures(installed.signatures, archive.signatures);
+    }
+    private boolean sameSignatures(android.content.pm.Signature[] a, android.content.pm.Signature[] b) {
+        if (a == null || b == null || a.length != b.length || a.length == 0) return false;
+        return new java.util.HashSet<>(Arrays.asList(a)).equals(new java.util.HashSet<>(Arrays.asList(b)));
+    }
+    public void onResume() {
+        if (awaitingPermission) {
+            awaitingPermission = false;
+            if (Build.VERSION.SDK_INT < 26 || activity.getPackageManager().canRequestPackageInstalls()) installVerified();
+            else { if (verified != null) verified.delete(); verified = null; }
         }
     }
-
-    private void showToast(String message) {
-        mainHandler.post(() ->
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        );
-    }
-
-    /** 🔐 Lê o token do SharedPreferences "AppPrefs" */
-    private String getAuthToken() {
-        SharedPreferences prefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE);
-        String token = prefs.getString("auth_token", null);
-        Log.d(TAG, "Token carregado: " + (token != null ? "SIM" : "NÃO"));
-        return token;
+    public void installVerified() {
+        if (verified == null || !verified.isFile() || activity.isFinishing()) return;
+        if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
+            new AlertDialog.Builder(activity).setMessage("Autorize a instalação de aplicativos desta origem para continuar.")
+                    .setNegativeButton("Cancelar", (d,w) -> { verified.delete(); verified = null; })
+                    .setPositiveButton("Configurações", (d,w) -> { awaitingPermission = true; activity.startActivity(new Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName()))); }).show();
+            return;
+        }
+        try {
+            Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".provider", verified);
+            activity.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            verified = null;
+        } catch (RuntimeException e) { Toast.makeText(activity, "Instalador indisponível.", Toast.LENGTH_SHORT).show(); }
     }
 }
