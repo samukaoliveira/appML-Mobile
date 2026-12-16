@@ -1,6 +1,6 @@
 # Acompanhamento das decisões
 
-As decisões Manter preservam o comportamento existente. Os itens de servidor dependem da implantação do contrato descrito em api-mobile.md.
+As decisões Manter preservam o comportamento existente. A integração Rails está em [server-integration](../server-integration/README.md) e exige implantação no servidor. A rotação de segredos exige acesso à infraestrutura.
 
 | ID | Funcionalidade | Decisão | Área de implementação |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ As decisões Manter preservam o comportamento existente. Os itens de servidor de
 | ML-051 | Escopo de acesso às escalas | Implementar | Capacidades Android e autorização Rails |
 | ML-052 | Datas e horários opcionais | Implementar | Detalhe de escala e tratamento de erros |
 | ML-053 | Estados e precisão monetária | Implementar | Mensalidade e PixPayload; validações Rails |
-| ML-054 | Geração automática mensal | Implementar | Agendamento Rails pendente |
+| ML-054 | Geração automática mensal | Implementar | Agendamento Rails configurável na integração |
 | ML-055 | Consulta de notificações pessoais | Implementar | NotificationsActivity e API de eventos |
 | ML-056 | Contrato e privacidade | Implementar | SessionStore e testes de contrato; revisão Rails |
 | ML-057 | Estados e acessibilidade | Implementar | SearchListActivity e telas de detalhe |

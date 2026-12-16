@@ -1,6 +1,6 @@
 # Contrato da API para o appML-Mobile
 
-A branch implementa o cliente Android. Os endpoints novos precisam ser publicados no appML para habilitar os fluxos administrativos e corrigir as regras do servidor. A API Rails atual ainda não fornece esses contratos. O servidor deve autenticar e autorizar cada operação, inclusive leituras, independentemente dos controles exibidos no app.
+A branch implementa o cliente Android e inclui uma [integração instalável no Rails](../server-integration/README.md). Os endpoints novos precisam ser instalados e implantados no appML para habilitar os fluxos administrativos. O servidor deve autenticar e autorizar cada operação, inclusive leituras, independentemente dos controles exibidos no app.
 
 ## Sessão e conta
 
@@ -61,6 +61,6 @@ O endereço legado foi mantido conforme ML-001. Para apontar para outro ambiente
 
 ## Validação
 
-Execute gradle :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. O workflow Android executa esses comandos na branch. Teste a integração com uma API compatível, inclusive contas sem permissão, concorrência, Pix, notificações e assinatura de APK. Os testes do servidor e a rotação de segredos devem ser realizados no ambiente Rails.
+Execute gradle :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. O workflow Android executa esses comandos na branch. Teste a integração com uma API compatível, inclusive contas sem permissão, concorrência, Pix, notificações e assinatura de APK. O workflow Rails integration validation executa os testes da integração em PostgreSQL. A rotação de segredos exige acesso à infraestrutura.
 
 Para gerar os metadados de uma versão já assinada, execute o script scripts/release-metadata.py com o caminho do APK, --url, --previous-code e --build-tools. O script verifica a assinatura, o pacote e o versionCode crescente. Os parâmetros Gradle appmlVersionCode e appmlVersionName permitem definir a versão da release. Publique o JSON somente depois de disponibilizar o APK na URL indicada.

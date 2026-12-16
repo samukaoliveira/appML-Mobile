@@ -10,6 +10,6 @@ O endereço da API pode ser configurado com -PappmlApiUrl=https://seu-dominio/ap
 
 ## Integração
 
-O formulário de decisões orientou a implementação desta branch. Consulte [Contrato da API](docs/api-mobile.md) para os endpoints novos e as mudanças necessárias no servidor Rails. Os fluxos administrativos dependem das capacidades retornadas pela API.
+O formulário de decisões orientou a implementação desta branch. Consulte o [Contrato da API](docs/api-mobile.md) e a [Integração Rails](server-integration/README.md) para instalar os endpoints no servidor. Os fluxos administrativos dependem das capacidades retornadas pela API.
 
 O workflow Android validation executa testes unitários, compilação e lint no GitHub Actions.

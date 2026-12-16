@@ -27,6 +27,7 @@ public final class Picker {
                 if(!r.isSuccessful() || r.body()==null) { fail(a); return; }
                 items.addAll(ManagementData.items(r.body()));
                 String next=ManagementData.cursor(r.body());
+                if(next==null) next=r.headers().get("X-Next-Cursor");
                 if(next!=null && cursors.add(next) && items.size()<5000) load(a,path,next,items,cursors,done);
                 else done.run();
             }

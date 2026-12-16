@@ -110,9 +110,11 @@ public class ResourceActivity extends BaseActivity {
                     summary=ManagementData.string(r.body().getAsJsonObject(),"total_pago");
                 state.setText((records.isEmpty()?"Nenhum resultado. ":"")+(summary.isEmpty()?"":"Caixa pago · R$ "+summary));
                 String next=ManagementData.cursor(r.body());
-                if(next!=null && cursors.add(next)) {
+                if(next==null) next=r.headers().get("X-Next-Cursor");
+                final String nextPage=next;
+                if(nextPage!=null && cursors.add(nextPage)) {
                     more.setVisibility(android.view.View.VISIBLE);
-                    more.setOnClickListener(v -> { more.setVisibility(android.view.View.GONE); fetch(next,gen); });
+                    more.setOnClickListener(v -> { more.setVisibility(android.view.View.GONE); fetch(nextPage,gen); });
                 } else more.setVisibility(android.view.View.GONE);
             }
             public void onFailure(Call<JsonElement> c,Throwable e) { if(gen==generation) failed(); }
