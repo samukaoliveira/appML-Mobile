@@ -39,7 +39,7 @@ Sem configuração Pix válida, o servidor não retorna código de pagamento. Co
 
 Contas com `ativo` nulo ou falso não podem entrar na API. Revise os usuários existentes e habilite explicitamente os autorizados. Administradores recebem capacidades de gestão. Usuários ativos podem consultar os ministérios vinculados e seus membros, consultar versões e criar músicas. A escrita administrativa restante exige papel admin. A escala permite uma pessoa em funções diferentes, mas impede a repetição nas quatro posições de voz.
 
-Os eventos são registrados na transação de criação ou alteração da escala e entregues somente aos membros do ministério que ainda têm acesso. A primeira consulta estabelece o cursor sem reproduzir o histórico. O relatório de músicas mais tocadas considera, por padrão, escalas até a data atual. O relatório por instrumento conta cada função preenchida. Músicas esquecidas usam a última data e o limite de seis meses.
+Os eventos são registrados na transação de criação ou alteração da escala e entregues somente aos membros do ministério que ainda têm acesso. A primeira consulta do worker estabelece o cursor sem reproduzir o histórico. A caixa pessoal consulta a partir do cursor zero. O relatório de músicas mais tocadas considera, por padrão, escalas até a data atual. O relatório por instrumento conta cada função preenchida. Músicas esquecidas usam a última data e o limite de seis meses.
 
 Os links de áudio são assinados, expiram em 15 minutos e podem ser renovados consultando o detalhe. O servidor limita uploads a 50 MB e verifica o tipo de conteúdo. Configure Active Storage, e-mail e HTTPS no ambiente. O endereço HTTP legado foi mantido na configuração Android conforme ML-001. Para uso seguro, configure a API HTTPS ao gerar o APK.
 

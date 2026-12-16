@@ -24,7 +24,7 @@ abort "Rotas não podem ser links simbólicos" if routes.symlink?
 original = routes.read
 marker = "Rails.application.routes.draw do"
 abort "Estrutura de rotas desconhecida" unless original.scan(marker).size == 1
-mount = '  mount AppmlMobile::Routes, at: "/api", as: "appml_mobile"'
+mount = "  scope \"/api\", as: \"appml_mobile_api\" do\n    AppmlMobile::Routes.draw(self)\n  end"
 updated = original.include?(mount) ? original : original.sub(marker, "#{marker}\n#{mount}")
 schedule = target.join("config/schedule.rb")
 abort "Agendamento não pode ser link simbólico" if schedule.symlink?

@@ -1,5 +1,6 @@
 require_relative "../config/environment"
 require "rails/test_help"
+require "stringio"
 
 class AppmlMobileApiTest < ActionDispatch::IntegrationTest
   setup do
@@ -95,6 +96,20 @@ class AppmlMobileApiTest < ActionDispatch::IntegrationTest
     assert_equal 1, AppmlMobile::PaymentAudit.where(mensalidade_id: charge.fetch("id")).count
     get "/api/mensalidades", headers: member
     assert_nil response.parsed_body.first.fetch("pix_payload")
+  end
+
+  test "audio links are signed and support byte ranges" do
+    headers = login(@member)
+    music = ::Musica.create!(nome: "Canção", interprete: "Grupo")
+    version = ::Versao.create!(nome: "Áudio", musica: music)
+    version.arquivo_audio.attach(io: StringIO.new("ID3test-audio"), filename: "test.mp3", content_type: "audio/mpeg", identify: false)
+    get "/api/musicas/#{music.id}", headers: headers
+    url = response.parsed_body.fetch("versoes").first.fetch("audio_url")
+    get url, headers: { "Range" => "bytes=0-2" }
+    assert_response :partial_content
+    assert_equal "ID3", response.body
+    get "#{url}x"
+    assert_response :not_found
   end
 
   test "profile requires current password and recovery does not disclose accounts" do
