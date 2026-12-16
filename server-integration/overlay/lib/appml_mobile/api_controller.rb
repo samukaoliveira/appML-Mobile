@@ -169,8 +169,8 @@ module AppmlMobile
     end
 
     def my_charges
-      members = ::Membro.where(usuario_id: @usuario.id).select(:id)
-      charges = ::Mensalidade.where(membro_id: members).includes(membro: :ministerio).order(ano: :desc, mes: :desc, id: :desc)
+      charges = ::Mensalidade.joins(:membro).where(membros: { usuario_id: @usuario.id })
+        .includes(membro: :ministerio).order(ano: :desc, mes: :desc, id: :desc)
       render json: charges.map { |m| charge_json(m) }
     end
 

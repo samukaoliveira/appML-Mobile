@@ -25,7 +25,9 @@ class AppmlMobileApiTest < ActionDispatch::IntegrationTest
     headers = login(@member)
     get "/api/me", headers: headers
     assert_response :success
-    assert_equal [], response.parsed_body.fetch("capabilities")
+    caps = response.parsed_body.fetch("capabilities")
+    assert_includes caps, "musicas.create"
+    refute_includes caps, "escalas.manage"
     post "/api/admin/escalas", headers: headers, params: { escala: { nome: "Teste" } }, as: :json
     assert_response :forbidden
     delete "/api/logout/", headers: headers
@@ -83,7 +85,14 @@ class AppmlMobileApiTest < ActionDispatch::IntegrationTest
       assert_response :created
     end
     assert_equal 1, ::Mensalidade.where(membro_id: @link.id).count
+    get "/api/me", headers: member
+    assert_response :success
+    assert_equal @member.id, response.parsed_body.fetch("id")
+    assert_equal [@link.id], ::Membro.where(usuario_id: @member.id).pluck(:id)
+    assert_equal 1, ::Mensalidade.where(membro_id: ::Membro.where(usuario_id: @member.id).select(:id)).count
     get "/api/mensalidades", headers: member
+    assert_response :success
+    assert_equal 1, response.parsed_body.size, response.body
     charge = response.parsed_body.first
     assert_equal 3, charge.fetch("mes")
     assert_includes charge.fetch("pix_payload"), "540525.50"
