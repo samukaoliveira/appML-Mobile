@@ -95,6 +95,7 @@ public final class BibleReaderActivity extends BaseActivity {
         text.setLineSpacing(dp(3), 1f);
         text.setTextIsSelectable(true);
         text.setPadding(0, dp(12), 0, dp(12));
+        boolean loaded = false;
         try {
             List<String> verses = repository.verses(passage);
             SpannableStringBuilder content = new SpannableStringBuilder();
