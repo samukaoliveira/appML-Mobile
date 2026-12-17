@@ -10,6 +10,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import com.example.appml.views.*;
 import com.example.appml.management.ManagementActivity;
+import com.example.appml.bible.BiblePlanActivity;
 import com.example.appml.services.UpdateChecker;
 import com.example.appml.worker.WorkScheduler;
 
@@ -23,6 +24,7 @@ public class MainActivity extends BaseActivity {
         TextView title = new TextView(this); title.setText("AppML"); title.setTextSize(28); root.addView(title);
         add(root, "Escalas", EscalasActivity.class);
         add(root, "Músicas", MusicasActivity.class);
+        add(root, "Leitura anual da Bíblia", BiblePlanActivity.class);
         add(root, "Minhas mensalidades", MensalidadeActivity.class);
         add(root, "Notificações", NotificationsActivity.class);
         add(root, "Meu perfil", AccountActivity.class);

@@ -23,6 +23,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".bible.BiblePlanActivity" android:exported="false"/>
+        <activity android:name=".bible.BibleReaderActivity" android:exported="false"/>
         <activity android:name=".views.AccountActivity" android:exported="false"/>
         <activity android:name=".views.NotificationsActivity" android:exported="false"/>
         <activity android:name=".management.ManagementActivity" android:exported="false"/>
