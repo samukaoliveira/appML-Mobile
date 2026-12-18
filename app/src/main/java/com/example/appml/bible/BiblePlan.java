@@ -127,7 +127,7 @@ public final class BiblePlan {
         return result;
     }
     public static String progressKey(String userId, int day, int index) {
-        if (userId == null || !userId.matches("[1-9][0-9]*") || day < 1 || index < 0)
+        if (userId == null || !userId.matches("0|[1-9][0-9]*") || day < 1 || index < 0)
             throw new IllegalArgumentException("Progresso inválido");
         return "mcheyne-1842-arc1911-v1:" + userId + ":" + day + ":" + index;
     }

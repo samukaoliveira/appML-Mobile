@@ -36,7 +36,7 @@ function run(logged) {
   assert.equal(first, logged ? 1 : 0);
   assert.equal(second, first);
   assert.equal(nav.children.filter(x => x.id === 'appml-mobile-profile').length, logged ? 1 : 0);
-  assert.equal(nav.children.filter(x => x.id === 'appml-mobile-bible').length, logged ? 1 : 0);
+  assert.equal(nav.children.filter(x => x.id === 'appml-mobile-bible').length, 1);
   assert.equal(nav.children.some(x => x.id === 'appml-mobile-notifications'), false);
 }
 run(false);

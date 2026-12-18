@@ -34,7 +34,7 @@ public final class BiblePlanActivity extends BaseActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         try {
-            progress = new BibleProgressStore(this);
+            progress = new BibleProgressStore(this, getIntent().getBooleanExtra("guest", false));
             plan = new BibleRepository(this).plan();
         } catch (IOException | RuntimeException e) {
             showFailure();
@@ -127,7 +127,7 @@ public final class BiblePlanActivity extends BaseActivity {
 
     private void open(int day) {
         if (!progress.belongsToCurrentUser(this)) { finish(); return; }
-        startActivity(new Intent(this, BibleReaderActivity.class).putExtra("day", day));
+        startActivity(new Intent(this, BibleReaderActivity.class).putExtra("day", day).putExtra("guest", getIntent().getBooleanExtra("guest", false)));
     }
 
     @Override protected void onResume() {

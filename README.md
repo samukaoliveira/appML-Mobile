@@ -2,7 +2,7 @@
 
 Aplicativo Android do appML. A interface principal exibe as páginas do Rails no WebView, usando o HTML, CSS, sessão Devise e permissões do próprio site. Os cards, o cabeçalho azul, a navegação e os formulários acompanham a versão publicada. Não existe uma aba de notificações no menu.
 
-O menu acrescenta acesso ao formulário de perfil do Devise e à leitura bíblica nativa quando há uma sessão web. O botão Voltar do Android percorre o histórico. Links externos abrem no aplicativo apropriado. A cópia do Pix usa a área de transferência do Android.
+O menu acrescenta acesso ao formulário de perfil do Devise e à leitura bíblica nativa. A Bíblia também pode ser aberta na tela inicial de configuração ou sem conexão. O botão Voltar do Android percorre o histórico. Links externos abrem no aplicativo apropriado. A cópia do Pix usa a área de transferência do Android.
 
 ## Configuração
 
@@ -24,7 +24,7 @@ As URLs devem terminar em `/`. A API legada opcional usa HTTPS. Sem endereço co
 
 ## Sessão e leitura
 
-A sessão web substitui o login nativo anterior. Na primeira abertura pode ser necessário entrar novamente. O progresso bíblico fica no dispositivo, separado por endereço web e identidade da conta. Progresso gravado pela versão anterior com identificação numérica permanece no dispositivo e não é associado automaticamente à nova sessão. A leitura offline exige que a conta tenha sido identificada previamente no site.
+A sessão web substitui o login nativo anterior. Na primeira abertura pode ser necessário entrar novamente. O progresso bíblico fica no dispositivo, separado por endereço web e identidade da conta. Progresso gravado pela versão anterior com identificação numérica permanece no dispositivo e não é associado automaticamente à nova sessão. Sem conta identificada, o progresso da leitura é guardado localmente em um perfil de visitante separado.
 
 Notificações do navegador dependem dos recursos de push do navegador e da infraestrutura do site. O WebView não oferece Web Push nativo. A versão anterior do serviço de consulta em segundo plano usa a sessão nativa e não é iniciada pelo novo fluxo web.
 

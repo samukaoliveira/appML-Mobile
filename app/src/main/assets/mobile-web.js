@@ -19,32 +19,31 @@
       if (text === 'logout' || /\/usuarios\/sign_out\/?$/.test(a.pathname)) logout = a;
       if (text === 'login' || /\/usuarios\/sign_in\/?$/.test(a.pathname)) login = true;
     }
+    function add(id, label, href, before) {
+      if (document.getElementById(id)) return;
+      var li = document.createElement('li');
+      li.id = id; li.className = 'nav-item';
+      var link = document.createElement('a');
+      link.className = 'nav-link'; link.textContent = label; link.href = href;
+      li.appendChild(link);
+      if (before) nav.insertBefore(li, before);
+      else nav.appendChild(li);
+    }
     if (logout) {
-      // The Rails app also defines a GET logout route. Use its browser navigation.
       logout.removeAttribute('data-method');
       logout.removeAttribute('data-turbo-method');
       logout.setAttribute('data-turbo', 'false');
-      function add(id, label, href) {
-        if (document.getElementById(id)) return;
-        var li = document.createElement('li');
-        li.id = id; li.className = 'nav-item';
-        var link = document.createElement('a');
-        link.className = 'nav-link'; link.textContent = label; link.href = href;
-        li.appendChild(link);
-        nav.insertBefore(li, logout.parentNode);
-      }
       var existingProfile = false;
       for (var j = 0; j < links.length; j++) {
         if (links[j].href === profile) existingProfile = true;
       }
-      if (!existingProfile) add('appml-mobile-profile', 'Meu perfil', profile);
-      add('appml-mobile-bible', 'Leitura anual da Bíblia', 'appml-bible://open');
+      if (!existingProfile) add('appml-mobile-profile', 'Meu perfil', profile, logout.parentNode);
+      add('appml-mobile-bible', 'Leitura anual da Bíblia', 'appml-bible://open', logout.parentNode);
       return 1;
     }
-    ['appml-mobile-profile', 'appml-mobile-bible'].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el && el.parentNode) el.parentNode.removeChild(el);
-    });
+    var profileItem = document.getElementById('appml-mobile-profile');
+    if (profileItem && profileItem.parentNode) profileItem.parentNode.removeChild(profileItem);
+    add('appml-mobile-bible', 'Leitura anual da Bíblia', 'appml-bible://open', null);
     return login ? 0 : -1;
   }
   if (!window.__appmlMobileInstalled) {

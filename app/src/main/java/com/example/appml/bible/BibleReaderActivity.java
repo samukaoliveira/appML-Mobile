@@ -30,7 +30,7 @@ public final class BibleReaderActivity extends BaseActivity {
         super.onCreate(state);
         repository = new BibleRepository(this);
         try {
-            progress = new BibleProgressStore(this);
+            progress = new BibleProgressStore(this, getIntent().getBooleanExtra("guest", false));
             plan = repository.plan();
             day = state == null ? getIntent().getIntExtra("day", 1) : state.getInt("day", 1);
             List<BiblePlan.Passage> passages = plan.day(day);

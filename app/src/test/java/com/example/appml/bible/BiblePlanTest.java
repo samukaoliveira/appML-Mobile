@@ -31,6 +31,7 @@ public class BiblePlanTest {
         assertEquals(-1, plan.nextIncompleteDay(state));
         assertEquals(2, plan.completedDays(state));
         assertEquals("mcheyne-1842-arc1911-v1:42:2:0", BiblePlan.progressKey("42", 2, 0));
+        assertEquals("mcheyne-1842-arc1911-v1:0:2:0", BiblePlan.progressKey("0", 2, 0));
     }
 
     @Test public void labelsAndBounds() {

@@ -48,7 +48,7 @@ public final class WebShellActivity extends AppCompatActivity {
     private ProgressBar progress;
     private ValueCallback<Uri[]> fileCallback;
     private String enhancement;
-    private boolean loggedIn, verified, openBibleAfterProbe, loggingOut;
+    private boolean loggedIn, verified, loggingOut;
     private int generation;
     private long lastTouch;
 
@@ -146,6 +146,10 @@ public final class WebShellActivity extends AppCompatActivity {
             });
         });
         form.addView(save);
+        Button bible = new Button(this);
+        bible.setText("Leitura anual da Bíblia");
+        bible.setOnClickListener(v -> startActivity(new Intent(this, BiblePlanActivity.class)));
+        form.addView(bible);
         if (web != null) {
             Button cancel = new Button(this);
             cancel.setText("Cancelar");
@@ -184,7 +188,7 @@ public final class WebShellActivity extends AppCompatActivity {
         web.evaluateJavascript(enhancement, value -> {
             if (current != generation || !origin.contains(web.getUrl())) return;
             if ("0".equals(value)) {
-                loggedIn = false; verified = false; openBibleAfterProbe = false;
+                loggedIn = false; verified = false;
                 cancelProbe(); WebAccountStore.clear(this);
                 if (loggingOut) { loggingOut = false; web.clearHistory(); }
             } else if ("1".equals(value)) {
@@ -228,8 +232,6 @@ public final class WebShellActivity extends AppCompatActivity {
 
     private void finishProbe(WebView candidate, String email) {
         if (probe != candidate) return;
-        boolean requested = openBibleAfterProbe;
-        openBibleAfterProbe = false;
         cancelProbe();
         if (loggedIn && email != null && email.contains("@")) {
             WebAccountStore.save(this, email);
@@ -237,10 +239,6 @@ public final class WebShellActivity extends AppCompatActivity {
         } else {
             verified = false;
             WebAccountStore.clear(this);
-        }
-        if (requested) {
-            if (verified) startActivity(new Intent(this, BiblePlanActivity.class));
-            else Toast.makeText(this, "Entre novamente para acessar a leitura.", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -252,7 +250,7 @@ public final class WebShellActivity extends AppCompatActivity {
 
     private void beginLogout() {
         loggingOut = true; loggedIn = false; verified = false;
-        openBibleAfterProbe = false; cancelProbe(); WebAccountStore.clear(this);
+        cancelProbe(); WebAccountStore.clear(this);
     }
 
     private final class Client extends WebViewClient {
@@ -260,9 +258,10 @@ public final class WebShellActivity extends AppCompatActivity {
             if (!request.isForMainFrame()) return false;
             String url = request.getUrl().toString();
             if ("appml-bible://open".equals(url)) {
-                if (request.hasGesture() && loggedIn && origin.contains(view.getUrl())) {
-                    if (verified) startActivity(new Intent(WebShellActivity.this, BiblePlanActivity.class));
-                    else { openBibleAfterProbe = true; probeAccount(); }
+                if (request.hasGesture() && origin.contains(view.getUrl())) {
+                    boolean guest = loggedIn && !verified;
+                    if (guest) Toast.makeText(WebShellActivity.this, "Leitura disponível no perfil de visitante.", Toast.LENGTH_SHORT).show();
+                    startActivity(new Intent(WebShellActivity.this, BiblePlanActivity.class).putExtra("guest", guest));
                 }
                 return true;
             }
@@ -306,11 +305,6 @@ public final class WebShellActivity extends AppCompatActivity {
 
     private void showError() {
         if (error == null) return;
-        for (int i = 0; i < error.getChildCount(); i++) {
-            View v = error.getChildAt(i);
-            if ("offlineBible".equals(v.getTag()))
-                v.setVisibility(WebAccountStore.get(this) == null ? View.GONE : View.VISIBLE);
-        }
         error.setVisibility(View.VISIBLE);
         progress.setVisibility(View.GONE);
     }

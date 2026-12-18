@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -12,7 +14,7 @@ android {
     defaultConfig {
         val webUrl = providers.gradleProperty("appmlWebUrl").orElse("").get()
         if (webUrl.isNotEmpty()) {
-            val uri = java.net.URI(webUrl)
+            val uri = URI(webUrl)
             require(uri.scheme == "https" && uri.host != null && uri.rawUserInfo == null &&
                 uri.rawQuery == null && uri.rawFragment == null && webUrl.endsWith("/")) {
                 "appmlWebUrl deve ser uma URL HTTPS válida terminada em /"
@@ -21,7 +23,7 @@ android {
         val apiUrl = providers.gradleProperty("appmlApiUrl").orElse(
             if (webUrl.isEmpty()) "https://localhost/api/" else webUrl + "api/"
         ).get()
-        val apiUri = java.net.URI(apiUrl)
+        val apiUri = URI(apiUrl)
         require(apiUri.scheme == "https" && apiUri.host != null && apiUri.rawUserInfo == null &&
             apiUri.rawQuery == null && apiUri.rawFragment == null && apiUrl.endsWith("/")) {
             "appmlApiUrl deve ser uma URL HTTPS válida terminada em /"
