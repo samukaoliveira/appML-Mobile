@@ -32,15 +32,21 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.example.appml.bible.BiblePlanActivity;
+import com.example.appml.bible.BibleMenu;
+import com.example.appml.bible.BiblePageActivity;
 import com.example.appml.services.SessionStore;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
 /** Displays the Rails application using its own HTML, CSS, session and permissions. */
 public final class WebShellActivity extends AppCompatActivity {
+    public static final String EXTRA_BIBLE_WEB_PATH = "bible_web_path";
     private static final int FILE_REQUEST = 42;
     private WebOrigin origin;
     private WebView web, probe;
@@ -48,7 +54,7 @@ public final class WebShellActivity extends AppCompatActivity {
     private ProgressBar progress;
     private ValueCallback<Uri[]> fileCallback;
     private String enhancement;
-    private boolean loggedIn, verified, loggingOut;
+    private boolean loggedIn, verified, loggingOut, showingSetup;
     private int generation;
     private long lastTouch;
 
@@ -111,10 +117,25 @@ public final class WebShellActivity extends AppCompatActivity {
                 else finish();
             }
         });
-        if (state == null || web.restoreState(state) == null) web.loadUrl(origin.url(""));
+        if (state == null || web.restoreState(state) == null) web.loadUrl(origin.url(requestedPath(getIntent())));
+    }
+
+    private String requestedPath(Intent intent) {
+        String path = intent == null ? null : intent.getStringExtra(EXTRA_BIBLE_WEB_PATH);
+        return BibleMenu.isWebPath(path) ? path : "";
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (!showingSetup && web != null && origin != null) {
+            if (error != null) error.setVisibility(View.GONE);
+            web.loadUrl(origin.url(requestedPath(intent)));
+        }
     }
 
     private void showSetup() {
+        showingSetup = true;
         if (web != null) { web.stopLoading(); cancelProbe(); }
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
@@ -253,15 +274,37 @@ public final class WebShellActivity extends AppCompatActivity {
         cancelProbe(); WebAccountStore.clear(this);
     }
 
+    private void openBible(WebView view) {
+        final boolean guest = loggedIn && !verified;
+        if (guest) Toast.makeText(this, "Leitura disponível no perfil de visitante.", Toast.LENGTH_SHORT).show();
+        // Keep the menu and ministry text from the current Rails page. Routes are allowlisted.
+        String script = "(function(){var n=document.querySelector('nav.navbar');if(!n)return null;"
+                + "var a=Array.from(n.querySelectorAll('a')).map(function(x){return x.href;});"
+                + "var p=n.querySelector('.container-fluid > div:not(.navbar-collapse) > p');"
+                + "return {links:a,ministry:p?(p.textContent||'').trim().replace(/\\s+/g,' '):''};})()";
+        view.evaluateJavascript(script, result -> {
+            if (isFinishing() || isDestroyed() || !origin.contains(view.getUrl())) return;
+            Intent intent = new Intent(this, BiblePlanActivity.class).putExtra("guest", guest);
+            try {
+                JSONObject snapshot = new JSONObject(result);
+                JSONArray links = snapshot.optJSONArray("links");
+                List<String> urls = new ArrayList<>();
+                if (links != null) for (int i = 0; i < links.length(); i++) urls.add(links.optString(i));
+                intent.putExtra(BiblePageActivity.EXTRA_MENU, BibleMenu.fromLinks(origin, urls));
+                String ministry = snapshot.optString("ministry", "");
+                if (ministry.length() <= 250) intent.putExtra(BiblePageActivity.EXTRA_MINISTRY, ministry);
+            } catch (Exception ignored) { }
+            startActivity(intent);
+        });
+    }
+
     private final class Client extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             if (!request.isForMainFrame()) return false;
             String url = request.getUrl().toString();
             if ("appml-bible://open".equals(url)) {
                 if (request.hasGesture() && origin.contains(view.getUrl())) {
-                    boolean guest = loggedIn && !verified;
-                    if (guest) Toast.makeText(WebShellActivity.this, "Leitura disponível no perfil de visitante.", Toast.LENGTH_SHORT).show();
-                    startActivity(new Intent(WebShellActivity.this, BiblePlanActivity.class).putExtra("guest", guest));
+                    openBible(view);
                 }
                 return true;
             }

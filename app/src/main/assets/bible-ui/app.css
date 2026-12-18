@@ -1,0 +1,51 @@
+/* Shared colors and spacing from the Rails application stylesheet. */
+body {
+  background-color: #f8f9fa;
+}
+.app-header {
+  background-color: #007bff;
+  color: white;
+  padding: 1rem;
+}
+.app-footer {
+  background-color: #343a40;
+  color: white;
+  padding: 1rem;
+}
+.nome-dev {
+  font-size: 0.75rem;
+}
+.bible-menu summary {
+  list-style: none;
+}
+.bible-menu summary::-webkit-details-marker {
+  display: none;
+}
+.bible-menu-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1030;
+  max-height: 65vh;
+  overflow-y: auto;
+  background: #f8f9fa;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #dee2e6;
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+.bible-ministry {
+  padding: 0.5rem;
+}
+.bible-ministry p {
+  margin-bottom: 0;
+}
+.bible-text {
+  background: white;
+  font-size: 1.125rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.bible-text p:last-child {
+  margin-bottom: 0;
+}

@@ -31,6 +31,14 @@ gradle :app:testDebugUnitTest :app:assembleDebug
 
 O validador verifica os 66 livros, 1.189 capítulos, 31.104 versículos, 365 dias e a cobertura de cada versículo. Ao trocar de edição ou plano, revise as referências e a chave de progresso antes de publicar uma nova versão.
 
+## Interface Android
+
+O plano e o leitor são páginas HTML locais exibidas em um WebView sem JavaScript. Os arquivos Bootstrap 5.3.3, as imagens do rodapé e as regras de estilo do cabeçalho seguem o Rails. O WebView fornece apenas os arquivos permitidos da pasta `bible-ui` e bloqueia requisições externas.
+
+Ao abrir a Bíblia pelo site, o aplicativo preserva os links disponíveis no menu atual. Cada link permitido abre a página correspondente no WebView do Rails. Sem acesso ao site, o plano, os versículos e as marcações continuam disponíveis. A navegação do site exige conexão.
+
+Os testes `BibleHtmlTest` e `BibleMenuTest` verificam a marcação, o progresso exibido, o escape do texto e os limites das rotas.
+
 ## Reimportação
 
 Os scripts usam entradas locais e gravam em um destino explícito. Para conferir uma atualização, gere primeiro em uma pasta temporária.

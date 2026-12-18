@@ -36,6 +36,8 @@ O repositório appML contém endpoints JSON adicionais em `/api/mobile/v1` na br
 
 A leitura usa o plano de M’Cheyne em 365 dias e o texto offline da Almeida Revista e Corrigida de Lisboa de 1911. Consulte [fontes e validação](docs/leitura-biblica.md).
 
+O plano e o leitor usam o Bootstrap 5.3.3 e os estilos do cabeçalho, menu e rodapé do Rails. A interface bíblica funciona offline. Os links do menu para outras páginas abrem a versão web quando disponível.
+
 ## Versão
 
 A versão padrão é definida em `gradle.properties`. O workflow Android validation testa, compila e publica o APK de debug como artefato. Commits de publicação marcados com `[tag-mobile]` criam a tag anotada da versão após a validação. Tags existentes nunca são sobrescritas.
