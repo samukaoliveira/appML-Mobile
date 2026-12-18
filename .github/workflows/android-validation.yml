@@ -32,3 +32,10 @@ jobs:
         run: |
           report=app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
           if [ -f "$report" ]; then grep -n -B 1 -A 4 ' Error:' "$report" || true; fi
+      - name: Publish debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: appML-mobile-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
