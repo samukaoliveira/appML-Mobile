@@ -10,8 +10,23 @@ android {
         buildConfig = true
     }
     defaultConfig {
-        val apiUrl = providers.gradleProperty("appmlApiUrl").orElse("http://134.255.176.164:49153/api/").get()
-        require(apiUrl.endsWith("/")) { "appmlApiUrl deve terminar com /" }
+        val webUrl = providers.gradleProperty("appmlWebUrl").orElse("").get()
+        if (webUrl.isNotEmpty()) {
+            val uri = java.net.URI(webUrl)
+            require(uri.scheme == "https" && uri.host != null && uri.rawUserInfo == null &&
+                uri.rawQuery == null && uri.rawFragment == null && webUrl.endsWith("/")) {
+                "appmlWebUrl deve ser uma URL HTTPS válida terminada em /"
+            }
+        }
+        val apiUrl = providers.gradleProperty("appmlApiUrl").orElse(
+            if (webUrl.isEmpty()) "https://localhost/api/" else webUrl + "api/"
+        ).get()
+        val apiUri = java.net.URI(apiUrl)
+        require(apiUri.scheme == "https" && apiUri.host != null && apiUri.rawUserInfo == null &&
+            apiUri.rawQuery == null && apiUri.rawFragment == null && apiUrl.endsWith("/")) {
+            "appmlApiUrl deve ser uma URL HTTPS válida terminada em /"
+        }
+        buildConfigField("String", "WEB_BASE_URL", "\"$webUrl\"")
         buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
         applicationId = "com.example.appml"
         minSdk = 24

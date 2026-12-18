@@ -4,10 +4,14 @@
         <exclude domain="sharedpref" path="session_secure.xml"/>
         <exclude domain="sharedpref" path="AppPrefs.xml"/>
         <exclude domain="sharedpref" path="bible_progress.xml"/>
+        <exclude domain="sharedpref" path="web_account.xml"/>
+        <exclude domain="sharedpref" path="web_endpoint.xml"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="session_secure.xml"/>
         <exclude domain="sharedpref" path="AppPrefs.xml"/>
         <exclude domain="sharedpref" path="bible_progress.xml"/>
+        <exclude domain="sharedpref" path="web_account.xml"/>
+        <exclude domain="sharedpref" path="web_endpoint.xml"/>
     </device-transfer>
 </data-extraction-rules>

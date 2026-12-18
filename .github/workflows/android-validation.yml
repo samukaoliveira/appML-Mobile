@@ -21,6 +21,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Validate web integration
+        run: node scripts/test-mobile-web.js
       - name: Validate Bible plan and edition
         run: python3 scripts/validate-bible.py
       - name: Unit tests and debug APK
@@ -39,3 +41,29 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
+
+  tag-mobile:
+    needs: build
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[tag-mobile]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish validated version tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^appmlVersionName=//p' gradle.properties)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid version"; exit 1; }
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            [[ "$(git rev-list -n 1 "$tag")" == "$GITHUB_SHA" ]] || { echo "Tag already exists"; exit 1; }
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" "$GITHUB_SHA" -m "appML-Mobile $version"
+          git push origin "refs/tags/$tag"
